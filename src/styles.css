@@ -1,0 +1,64 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #171a20;
+  color: #f1f3f5;
+}
+
+main {
+  height: 184px;
+  padding: 11px 15px 9px;
+  border: 1px solid #39414b;
+  border-radius: 8px;
+  background: #171a20;
+  overflow: hidden;
+  -webkit-app-region: drag;
+}
+
+header, .row, footer {
+  display: flex;
+  align-items: center;
+}
+
+header { justify-content: space-between; height: 24px; }
+.title { font-weight: 650; letter-spacing: .2px; }
+.mark { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #d78c6b; }
+.actions { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+button { width: 25px; height: 25px; border: 0; border-radius: 5px; background: transparent; color: #b8c0ca; font-size: 20px; line-height: 20px; cursor: pointer; }
+button:hover, button:focus-visible { background: #303741; color: white; }
+button:disabled { opacity: .5; cursor: wait; }
+.period { margin-top: 11px; }
+.row { gap: 8px; height: 19px; }
+.label { min-width: 53px; color: #d2d7dd; font-weight: 600; }
+.reset { flex: 1; color: #98a2ae; font-size: 11px; }
+.value { color: #d2d7dd; font-size: 16px; }
+.track { height: 6px; margin-top: 5px; border-radius: 3px; background: #333a44; overflow: hidden; }
+.bar { height: 100%; width: 0; border-radius: 3px; background: #66cc8a; }
+.green { color: #72d998; }
+.amber { color: #f2bf63; }
+.red { color: #f07878; }
+.bar.green { background: #66cc8a; }
+.bar.amber { background: #f2bf63; }
+.bar.red { background: #f07878; }
+footer { align-items: flex-start; justify-content: space-between; gap: 8px; margin-top: 13px; font-size: 10px; color: #98a2ae; }
+#updated { flex-shrink: 0; }
+#status {
+  max-width: 210px;
+  text-align: right;
+  color: #f2bf63;
+  overflow-wrap: anywhere;
+  /* Long errors would otherwise spill past the fixed-height window. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  /* Drag regions swallow hover, which would hide the tooltip. */
+  -webkit-app-region: no-drag;
+}

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+assets/tray.ico
+
+# Private notes and planning documents that are not published.
+local-only*

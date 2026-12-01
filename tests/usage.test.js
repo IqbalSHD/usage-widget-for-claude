@@ -1,0 +1,95 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { Readable } = require('node:stream');
+const path = require('node:path');
+const { CODES, parseUsage, retryAfterMs, fetchUsage, credentialPaths } = require('../src/usage');
+
+test('preserves actual values and represents missing reset times as unknown', () => {
+  const usage = parseUsage(JSON.stringify({
+    five_hour: { utilization: 0, resets_at: null },
+    seven_day: { utilization: 112.5, resets_at: '2026-11-28T00:00:00Z' }
+  }));
+  assert.deepEqual(usage.session, { percent: 0, resetAt: null });
+  assert.deepEqual(usage.weekly, { percent: 112.5, resetAt: Date.parse('2026-11-28T00:00:00Z') });
+  assert.deepEqual(parseUsage('{"five_hour":null}'), { session: null, weekly: null });
+});
+
+test('rejects malformed or unexpected usage without inventing zeroes', () => {
+  for (const body of ['{}', 'null', 'not json', '{"five_hour":{}}',
+    '{"five_hour":{"utilization":-1}}', '{"five_hour":{"utilization":5,"resets_at":"bad"}}']) {
+    assert.throws(() => parseUsage(body), /invalid|unexpected/i);
+  }
+});
+
+function fakeRequest(status, body, headers = {}) {
+  return (_url, _options, callback) => {
+    const request = new EventEmitter();
+    request.end = () => {
+      const response = Readable.from([Buffer.from(body)]);
+      response.statusCode = status;
+      response.headers = headers;
+      callback(response);
+    };
+    request.destroy = error => request.emit('error', error);
+    return request;
+  };
+}
+
+test('returns validated usage and surfaces authentication, rate limit, and redirect errors', async () => {
+  const body = '{"five_hour":{"utilization":45,"resets_at":null},"seven_day":null}';
+  const usage = await fetchUsage({ token: 'test-token', request: fakeRequest(200, body) });
+  assert.equal(usage.session.percent, 45);
+  await assert.rejects(fetchUsage({ token: 'test-token', request: fakeRequest(401, '') }), /login expired/i);
+  await assert.rejects(fetchUsage({ token: 'test-token', request: fakeRequest(302, '') }), /HTTP 302/);
+  await assert.rejects(
+    fetchUsage({ token: 'test-token', request: fakeRequest(429, '', { 'retry-after': '600' }) }),
+    error => error.retryAfterMs === 600000
+  );
+});
+
+test('interprets both HTTP retry-after formats', () => {
+  assert.equal(retryAfterMs('60', 0), 60000);
+  assert.equal(retryAfterMs('Thu, 01 Jan 1970 00:01:00 GMT', 0), 60000);
+  assert.equal(retryAfterMs('bad', 0), 0);
+});
+
+test('tags each failure with a code so callers do not match on message text', async () => {
+  const codeOf = async status => {
+    try {
+      await fetchUsage({ token: 'test-token', request: fakeRequest(status, '') });
+    } catch (error) {
+      return error.code;
+    }
+    return null;
+  };
+  assert.equal(await codeOf(401), CODES.AUTH);
+  assert.equal(await codeOf(403), CODES.AUTH);
+  assert.equal(await codeOf(429), CODES.RATE_LIMITED);
+  assert.equal(await codeOf(500), CODES.HTTP);
+  assert.throws(() => parseUsage('{}'), error => error.code === CODES.BAD_RESPONSE);
+  const failing = () => {
+    const request = new EventEmitter();
+    request.end = () => request.emit('error', new Error('offline'));
+    return request;
+  };
+  await assert.rejects(fetchUsage({ token: 'test-token', request: failing }),
+    error => error.code === CODES.NETWORK);
+});
+
+test('tells the user how to fix an expired login', async () => {
+  await assert.rejects(fetchUsage({ token: 'test-token', request: fakeRequest(401, '') }),
+    /Open Claude Code/);
+});
+
+test('treats CLAUDE_CONFIG_DIR as one path, even with a comma in it', () => {
+  const paths = credentialPaths({ CLAUDE_CONFIG_DIR: 'D:\Claude, work', USERPROFILE: 'C:\Users\me' });
+  assert.deepEqual(paths, [
+    path.join('D:\Claude, work', '.credentials.json'),
+    path.join('C:\Users\me', '.claude', '.credentials.json')
+  ]);
+  assert.deepEqual(credentialPaths({ CLAUDE_CONFIG_DIR: '  ', USERPROFILE: 'C:\Users\me' }),
+    [path.join('C:\Users\me', '.claude', '.credentials.json')]);
+});

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usage Widget for Claude</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="renderer.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title"><span class="mark"></span> Claude usage</div>
+      <div class="actions">
+        <button id="refresh" type="button" aria-label="Refresh usage" title="Refresh usage">&#8635;</button>
+        <button id="hide" type="button" aria-label="Hide to tray" title="Hide to tray">&#8722;</button>
+      </div>
+    </header>
+    <section class="period" aria-label="Session usage">
+      <div class="row"><span class="label">Session</span><span id="session-reset" class="reset">Reset unavailable</span><strong id="session-value" class="value">--</strong></div>
+      <div class="track"><div id="session-bar" class="bar"></div></div>
+    </section>
+    <section class="period" aria-label="Weekly usage">
+      <div class="row"><span class="label">Weekly</span><span id="weekly-reset" class="reset">Reset unavailable</span><strong id="weekly-value" class="value">--</strong></div>
+      <div class="track"><div id="weekly-bar" class="bar"></div></div>
+    </section>
+    <footer>
+      <span id="updated">Not updated yet</span>
+      <span id="status" role="status"></span>
+    </footer>
+  </main>
+</body>
+</html>

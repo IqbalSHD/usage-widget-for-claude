@@ -1,0 +1,63 @@
+{
+  "name": "usage-widget-for-claude",
+  "version": "0.1.0",
+  "description": "Unofficial always-on-top Windows widget that shows your Claude Pro/Max session and weekly usage.",
+  "main": "src/main.js",
+  "private": true,
+  "license": "MIT",
+  "author": "IqbalSHD (https://github.com/IqbalSHD)",
+  "homepage": "https://github.com/IqbalSHD/usage-widget-for-claude#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IqbalSHD/usage-widget-for-claude.git"
+  },
+  "bugs": {
+    "url": "https://github.com/IqbalSHD/usage-widget-for-claude/issues"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "usage",
+    "widget",
+    "windows",
+    "electron",
+    "tray"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "assets": "node scripts/make-icon.js",
+    "prestart": "npm run assets",
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "smoke": "node scripts/run-smoke.js smoke",
+    "screenshots": "node scripts/run-smoke.js screenshot",
+    "predist": "npm run assets",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.iqbalshd.usage-widget-for-claude",
+    "productName": "Usage Widget for Claude",
+    "files": [
+      "src/**/*",
+      "assets/tray.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/tray.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "usage-widget-for-claude-setup-${version}.${ext}"
+    }
+  }
+}
