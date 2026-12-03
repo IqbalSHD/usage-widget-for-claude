@@ -12,6 +12,7 @@ const MAX_RESPONSE_BYTES = 1024 * 1024;
 // Callers branch on these codes, never on the message text.
 const CODES = Object.freeze({
   NO_LOGIN: 'NO_LOGIN',
+  SIGNED_OUT: 'SIGNED_OUT',
   CREDENTIALS: 'CREDENTIALS',
   AUTH: 'AUTH',
   RATE_LIMITED: 'RATE_LIMITED',
@@ -39,6 +40,9 @@ function credentialPaths(env = process.env) {
 }
 
 function readToken(paths = credentialPaths()) {
+  // An account entry with an empty token means Claude Code was signed out
+  // (or the file was rewritten without tokens), not that it was never set up.
+  let signedOut = false;
   for (const file of paths) {
     let text;
     try {
@@ -53,10 +57,15 @@ function readToken(paths = credentialPaths()) {
     } catch {
       throw new UsageError('Claude Code credentials are not valid JSON.', CODES.CREDENTIALS);
     }
-    const token = credentials?.claudeAiOauth?.accessToken;
+    const oauth = credentials?.claudeAiOauth;
+    const token = oauth?.accessToken;
     if (typeof token === 'string' && token.trim()) return token;
+    if (oauth && typeof oauth === 'object') signedOut = true;
   }
-  throw new UsageError('Claude Code login not found. Sign in to Claude Code on Windows.', CODES.NO_LOGIN);
+  if (signedOut) {
+    throw new UsageError('Claude Code is signed out on Windows.', CODES.SIGNED_OUT);
+  }
+  throw new UsageError('Claude Code is not signed in on Windows.', CODES.NO_LOGIN);
 }
 
 function parsePeriod(value) {
@@ -128,7 +137,7 @@ function fetchUsage(options = {}) {
         if (response.statusCode === 401 || response.statusCode === 403) {
           // Claude Code renews its token only while it runs, so an idle PC
           // commonly lands here. Opening Claude Code renews the login.
-          reject(new UsageError('Claude login expired. Open Claude Code once to renew it, then refresh.',
+          reject(new UsageError('Claude login expired. Open Claude Code to renew it, or sign in again.',
             CODES.AUTH));
         } else if (response.statusCode === 429) {
           reject(new UsageError('Anthropic rate limited requests. Waiting before retrying.',

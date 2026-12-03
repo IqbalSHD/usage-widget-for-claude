@@ -58,6 +58,7 @@ function render() {
   // The footer shows at most two lines; the full message is in the tooltip.
   byId('status').title = status;
   byId('refresh').disabled = current.loading;
+  byId('sign-in').hidden = !current.signIn;
 }
 
 window.widget.onState(state => {
@@ -72,4 +73,5 @@ window.widget.getState().then(state => {
 });
 byId('refresh').addEventListener('click', () => window.widget.refresh());
 byId('hide').addEventListener('click', () => window.widget.hide());
+byId('sign-in').addEventListener('click', () => window.widget.signIn());
 setInterval(render, 1000);

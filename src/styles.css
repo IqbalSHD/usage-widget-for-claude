@@ -34,6 +34,9 @@ header { justify-content: space-between; height: 24px; }
 button { width: 25px; height: 25px; border: 0; border-radius: 5px; background: transparent; color: #b8c0ca; font-size: 20px; line-height: 20px; cursor: pointer; }
 button:hover, button:focus-visible { background: #303741; color: white; }
 button:disabled { opacity: .5; cursor: wait; }
+.text-button { width: auto; padding: 0 9px; background: #d78c6b; color: #171a20; font-size: 11px; font-weight: 650; line-height: 25px; }
+.text-button:hover, .text-button:focus-visible { background: #e6a487; color: #171a20; }
+.text-button[hidden] { display: none; }
 .period { margin-top: 11px; }
 .row { gap: 8px; height: 19px; }
 .label { min-width: 53px; color: #d2d7dd; font-weight: 600; }

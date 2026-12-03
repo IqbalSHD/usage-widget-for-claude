@@ -4,8 +4,30 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { Readable } = require('node:stream');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
-const { CODES, parseUsage, retryAfterMs, fetchUsage, credentialPaths } = require('../src/usage');
+const { CODES, parseUsage, retryAfterMs, fetchUsage, credentialPaths, readToken } = require('../src/usage');
+
+test('tells a missing login apart from a signed-out one', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'widget-usage-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const write = (name, value) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, JSON.stringify(value));
+    return file;
+  };
+  const missing = path.join(dir, 'missing.json');
+  const blank = write('blank.json', { claudeAiOauth: { accessToken: '', refreshToken: '', expiresAt: 0 } });
+  const other = write('other.json', { mcpOAuth: {} });
+  const good = write('good.json', { claudeAiOauth: { accessToken: 'test-token' } });
+
+  assert.throws(() => readToken([missing]), error => error.code === CODES.NO_LOGIN);
+  assert.throws(() => readToken([other]), error => error.code === CODES.NO_LOGIN);
+  assert.throws(() => readToken([blank]), error => error.code === CODES.SIGNED_OUT);
+  assert.throws(() => readToken([missing, blank]), error => error.code === CODES.SIGNED_OUT);
+  assert.equal(readToken([blank, good]), 'test-token');
+});
 
 test('preserves actual values and represents missing reset times as unknown', () => {
   const usage = parseUsage(JSON.stringify({
