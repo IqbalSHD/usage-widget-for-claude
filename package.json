@@ -1,6 +1,6 @@
 {
   "name": "usage-widget-for-claude",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Unofficial always-on-top Windows widget that shows your Claude Pro/Max session and weekly usage.",
   "main": "src/main.js",
   "private": true,
