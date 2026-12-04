@@ -1,9 +1,8 @@
 'use strict';
 
 const path = require('node:path');
-const { app, BrowserWindow, Tray, Menu, Notification, dialog, ipcMain, screen, shell } = require('electron');
-const { fetchUsage, readToken, credentialPaths, CODES } = require('./usage');
-const { SETUP_URL, startSignIn, credentialsStamp } = require('./signin');
+const { app, BrowserWindow, Tray, Menu, Notification, dialog, ipcMain, screen } = require('electron');
+const { fetchUsage, CODES } = require('./usage');
 const { evaluateAlerts } = require('./alerts');
 const { restorePosition } = require('./position');
 const storage = require('./store');
@@ -14,10 +13,6 @@ const APP_NAME = 'Usage Widget for Claude';
 const REFRESH_MS = 5 * 60 * 1000;
 const SIZE = { width: 360, height: 184 };
 const ICON = path.join(__dirname, '..', 'assets', 'tray.ico');
-// Failures that signing in to Claude Code again can fix.
-const SIGN_IN_CODES = new Set([CODES.NO_LOGIN, CODES.SIGNED_OUT, CODES.AUTH]);
-const SIGN_IN_POLL_MS = 3000;
-const SIGN_IN_WAIT_MS = 10 * 60 * 1000;
 
 let widget;
 let tray;
@@ -25,7 +20,6 @@ let store;
 let storeFile;
 let timer;
 let moveTimer;
-let signInTimer;
 let inFlight = false;
 let retryNotBefore = 0;
 let quitting = false;
@@ -37,8 +31,7 @@ const state = {
   updatedAt: null,
   loading: false,
   error: 'Waiting for first update.',
-  warning: '',
-  signIn: false
+  warning: ''
 };
 
 function publish() {
@@ -115,15 +108,12 @@ async function refresh() {
     state.updatedAt = updatedAt;
     state.error = '';
     state.warning = settingsNotice;
-    state.signIn = false;
-    stopWaitingForLogin();
     retryNotBefore = 0;
     if (persist({ ...store, cache: { usage, updatedAt }, alerts: alerts.next })) {
       showNotifications(alerts.notifications);
     }
   } catch (error) {
     state.error = error.message || 'Usage refresh failed.';
-    state.signIn = SIGN_IN_CODES.has(error.code);
     if (error.code === CODES.RATE_LIMITED) {
       delay = Math.max(REFRESH_MS, error.retryAfterMs || 0);
       retryNotBefore = Date.now() + delay;
@@ -132,59 +122,8 @@ async function refresh() {
     inFlight = false;
     state.loading = false;
     publish();
-    if (tray && !tray.isDestroyed()) updateTrayMenu();
     if (!quitting) schedule(delay);
   }
-}
-
-function stopWaitingForLogin() {
-  clearInterval(signInTimer);
-  signInTimer = null;
-}
-
-function hasLogin() {
-  try {
-    readToken();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Claude Code writes the new login itself. Watch the credential files' modified
-// times (cheap, local, no network) and refresh once a new token is there.
-function waitForLogin() {
-  stopWaitingForLogin();
-  const before = credentialsStamp(credentialPaths());
-  const deadline = Date.now() + SIGN_IN_WAIT_MS;
-  signInTimer = setInterval(() => {
-    if (credentialsStamp(credentialPaths()) !== before && hasLogin()) {
-      stopWaitingForLogin();
-      state.warning = settingsNotice;
-      refresh();
-    } else if (Date.now() >= deadline) {
-      stopWaitingForLogin();
-      state.warning = 'Sign-in not finished. Click Sign in to try again.';
-      publish();
-    }
-  }, SIGN_IN_POLL_MS);
-}
-
-function signIn() {
-  const result = startSignIn();
-  if (result === 'started') {
-    state.warning = 'Finish signing in in your browser.';
-    waitForLogin();
-  } else if (result === 'not-installed') {
-    state.warning = 'Install Claude Code, then click Sign in again.';
-    shell.openExternal(SETUP_URL).catch(() => {
-      state.warning = `Install Claude Code from ${SETUP_URL}, then click Sign in again.`;
-      publish();
-    });
-  } else {
-    state.warning = 'Could not start Claude Code. Run "claude auth login" in a terminal.';
-  }
-  publish();
 }
 
 function showWidget() {
@@ -207,7 +146,6 @@ function updateTrayMenu() {
       updateTrayMenu();
     } },
     { label: 'Refresh now', click: refresh },
-    ...(state.signIn ? [{ label: 'Sign in to Claude Code...', click: signIn }] : []),
     { type: 'separator' },
     {
       label: app.isPackaged ? 'Start with Windows' : 'Start with Windows (installed app only)',
@@ -289,7 +227,6 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
     clearTimeout(timer);
     clearTimeout(moveTimer);
-    stopWaitingForLogin();
     if (widget && !widget.isDestroyed() && store) {
       const [x, y] = widget.getPosition();
       persist({ ...store, position: { x, y } });
@@ -319,7 +256,6 @@ if (!app.requestSingleInstanceLock()) {
     }
     ipcMain.handle('get-state', event => isWidgetSender(event) ? state : null);
     ipcMain.on('refresh', event => { if (isWidgetSender(event)) refresh(); });
-    ipcMain.on('sign-in', event => { if (isWidgetSender(event) && state.signIn) signIn(); });
     ipcMain.on('hide-widget', event => {
       if (isWidgetSender(event)) {
         widget.hide();

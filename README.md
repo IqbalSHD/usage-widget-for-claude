@@ -23,7 +23,7 @@ Get-FileHash .\usage-widget-for-claude-setup-<version>.exe -Algorithm SHA256
 ## Requirements
 
 - Windows 10 or 11.
-- **Claude Code installed and signed in on Windows** with the Claude account you want to watch. The widget reuses that login; it never asks for a password. Use the standalone Claude Code ([install guide](https://code.claude.com/docs/en/setup)): the copy built into the Claude desktop app doesn't keep a login the widget can read. A login that exists only inside WSL is not detected.
+- **Claude Code installed and signed in on Windows** with the Claude account you want to watch. The widget reuses that login; it never asks for a password. Use the standalone Claude Code ([install guide](https://code.claude.com/docs/en/setup)); the VS Code extension also appears to work (seen on one PC). The Claude desktop app alone may not be enough, because it keeps its own login. A login that exists only inside WSL is not detected.
 - A Claude subscription that has session/weekly limits (Pro or Max).
 
 Tested on Windows 11 with a Pro plan and three monitors. Not yet tested on Windows 10, Max or Team plans, or with display scaling above 100%. Reports are welcome.
@@ -37,13 +37,12 @@ Tested on Windows 11 with a Pro plan and three monitors. Not yet tested on Windo
 - **Always on top**, draggable across monitors, **remembers its position**, and moves back on screen if a monitor is disconnected.
 - **Tray icon** (no taskbar button): Show/Hide, Refresh now, Start with Windows (off by default), Quit.
 - Refreshes every 5 minutes, plus a Refresh button.
-- **Sign in button** when Claude Code is signed out or its login expired. It opens Claude Code's own sign-in (`claude auth login`) and updates by itself once you're signed in.
 
 ## Why this one?
 
 Several Claude usage monitors exist. This one is built around three things:
 
-1. **Small enough to audit.** About 900 lines of plain JavaScript, HTML and CSS, **zero runtime dependencies**, no update checks, no telemetry. You can read all of it in 15 minutes before trusting it with your login.
+1. **Small enough to audit.** About 750 lines of plain JavaScript, HTML and CSS, **zero runtime dependencies**, no update checks, no telemetry. You can read all of it in 15 minutes before trusting it with your login.
 2. **Never shows a guessed number.** Missing data shows as `--`, not 0%. Old data is labelled Stale. A passed reset time shows "awaiting update" instead of pretending usage reset. Unexpected responses are rejected, not guessed at.
 3. **Built for multiple monitors.** Saves its position per drag, restores it on start, and rescues itself if that monitor is gone.
 
@@ -52,7 +51,7 @@ Several Claude usage monitors exist. This one is built around three things:
 The widget reads the OAuth access token that Claude Code saves in `%USERPROFILE%\.claude\.credentials.json` (or `%CLAUDE_CONFIG_DIR%`), and asks `api.anthropic.com/api/oauth/usage` for the same figures shown on Claude's usage page.
 
 - The token is sent **only to `api.anthropic.com`**, over HTTPS. Nothing is sent anywhere else.
-- The token is **never stored, logged or modified** by the widget. The Sign in button only starts Claude Code's own `claude auth login` in a new window; Claude Code handles the browser sign-in and saves the login itself. Only the window position, the last usage values and alert state are saved, in `%APPDATA%\usage-widget-for-claude\settings.json`.
+- The token is **never stored, logged or modified** by the widget. Only the window position, the last usage values and alert state are saved, in `%APPDATA%\usage-widget-for-claude\settings.json`.
 - Usage limits are shared across claude.ai, Claude Code and the desktop apps, so the numbers include all of them.
 
 See [docs/DESIGN.md](docs/DESIGN.md) for the full rules and architecture, and [SECURITY.md](SECURITY.md) to report a security problem.
@@ -64,8 +63,8 @@ See [docs/DESIGN.md](docs/DESIGN.md) for the full rules and architecture, and [S
 
 | Message | What to do |
 |---|---|
-| **Claude login expired…** | Normal after the PC has been idle. Claude Code renews its login only while it runs, and the widget deliberately never touches Claude Code's credentials. Start Claude Code, then click Refresh. If it persists, click **Sign in**. |
-| **Claude Code is not signed in / is signed out on Windows** | Click **Sign in** and finish in the browser; the widget refreshes by itself. If Claude Code isn't installed, the button opens the install guide. Without the button: run `claude auth login` in a terminal, then click Refresh. If this keeps coming back, check that you use the standalone Claude Code, not only the desktop app. |
+| **Claude login expired…** | Normal after the PC has been idle. Claude Code renews its login only while it runs, and the widget deliberately never touches Claude Code's credentials. Start Claude Code, then click Refresh. If it persists, sign in again in Claude Code. |
+| **Claude Code is not signed in / is signed out** | Sign in with Claude Code on Windows (not only in WSL), then click Refresh. If this keeps coming back, check that you sign in with the standalone Claude Code or the VS Code extension, not only the desktop app. |
 | **Anthropic rate limited requests** | The widget waits at least 5 minutes (longer if Anthropic asks) and retries by itself. |
 | **Saved settings were damaged and have been reset** | The old file was kept as `settings.json.bak`. Only position, cached values and alert history were reset. |
 | No notifications | Check Windows Settings → System → Notifications. Notifications work in the installed app, not reliably when run from source. |

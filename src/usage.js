@@ -63,7 +63,7 @@ function readToken(paths = credentialPaths()) {
     if (oauth && typeof oauth === 'object') signedOut = true;
   }
   if (signedOut) {
-    throw new UsageError('Claude Code is signed out on Windows.', CODES.SIGNED_OUT);
+    throw new UsageError('Claude Code is signed out. Open it and sign in.', CODES.SIGNED_OUT);
   }
   throw new UsageError('Claude Code is not signed in on Windows.', CODES.NO_LOGIN);
 }
@@ -137,8 +137,7 @@ function fetchUsage(options = {}) {
         if (response.statusCode === 401 || response.statusCode === 403) {
           // Claude Code renews its token only while it runs, so an idle PC
           // commonly lands here. Opening Claude Code renews the login.
-          reject(new UsageError('Claude login expired. Open Claude Code to renew it, or sign in again.',
-            CODES.AUTH));
+          reject(new UsageError('Claude login expired. Open Claude Code to renew it.', CODES.AUTH));
         } else if (response.statusCode === 429) {
           reject(new UsageError('Anthropic rate limited requests. Waiting before retrying.',
             CODES.RATE_LIMITED, retryAfterMs(response.headers['retry-after'])));

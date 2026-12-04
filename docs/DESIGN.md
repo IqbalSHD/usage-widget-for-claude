@@ -30,20 +30,9 @@ Credential lookup order:
 
 A login stored only inside WSL is not found.
 
-The token is read from disk for **every** request, held in memory only for that request, and sent only to `api.anthropic.com`. The widget never writes, refreshes or modifies Claude Code's credentials. Claude Code renews its token while it runs. After a long idle period the token can expire, and the widget then asks the user to open Claude Code or sign in again.
+The token is read from disk for **every** request, held in memory only for that request, and sent only to `api.anthropic.com`. The widget never writes, refreshes or modifies Claude Code's credentials. Claude Code renews its token while it runs. After a long idle period the token can expire, and the widget then asks the user to open Claude Code.
 
-A file with a `claudeAiOauth` entry but an empty `accessToken` is reported as `SIGNED_OUT`, not `NO_LOGIN`, so the user can tell "signed out" from "never set up".
-
-## Sign in
-
-When a refresh fails with `NO_LOGIN`, `SIGNED_OUT` or `AUTH`, the main process sets `state.signIn` and the widget shows a **Sign in** button (and a tray item). The renderer reads only that flag, never the message.
-
-The button runs **Claude Code's own sign-in**, `claude auth login`. The widget never sees a password and never writes, stores or refreshes a token.
-
-1. **Find Claude Code** (`src/signin.js`): `%USERPROFILE%\.local\bin\claude.exe` (the native installer's location, checked directly because a widget started before the install has the old PATH), then `claude.exe` and `claude.cmd` in each absolute `PATH` folder. Relative `PATH` entries are skipped. The copy bundled inside the Claude desktop app is never used: it takes its login from the desktop app, so it would not write a token the widget can read.
-2. **Found:** run `cmd.exe /d /s /c "start "Claude Code sign-in" "<path>" auth login"`, detached. `start` gives the console program its own window and also runs `.cmd` files. The only variable part is the path found on disk; a path containing `"`, `%`, `!` or a control character (and for a `.cmd`, which `start` runs through a second `cmd.exe`, also `&`, `|`, `<`, `>`, `^`, `(`, `)` or `@`), or whose file name isn't `claude.exe`/`claude.cmd`, is refused and the user is told to run the command themselves.
-3. **Not found:** open the fixed URL `https://code.claude.com/docs/en/setup` in the browser.
-4. **Wait:** every 3 seconds for up to 10 minutes, compare the credential files' modified times (never their contents) with the time of the click. Once they change and a token is present, refresh. Stops on success, timeout or quit.
+A file with a `claudeAiOauth` entry but an empty `accessToken` is reported as `SIGNED_OUT`, not `NO_LOGIN`, so the user can tell "signed out" from "never set up". The widget has no sign-in of its own and starts no other programs: signing in is done in Claude Code.
 
 ## Architecture
 
@@ -53,11 +42,10 @@ One Electron app with three parts:
 |---|---|---|
 | Main process | `src/main.js` | App lifecycle, single instance, window, tray, refresh timer, notifications, saved settings |
 | | `src/usage.js` | Read the credential, call the endpoint, validate the response |
-| | `src/signin.js` | Find the standalone Claude Code and start its sign-in |
 | | `src/alerts.js` | Decide when a threshold notification is due |
 | | `src/store.js` | Load, validate and atomically save non-secret settings |
 | | `src/position.js` | Restore the window position, or move it back on screen if a monitor is gone |
-| Preload | `src/preload.js` | Expose 5 narrow functions to the page: get state, refresh, hide, sign in, subscribe |
+| Preload | `src/preload.js` | Expose 4 narrow functions to the page: get state, refresh, hide, subscribe |
 | Renderer | `src/index.html`, `renderer.js`, `styles.css` | Draw the widget and the countdowns. No Node access, no network, no credentials |
 
 ### Electron security settings
@@ -106,14 +94,14 @@ If the file is damaged, it's renamed to `settings.json.bak` and the widget start
 - Frameless, fixed size (360×184), always on top, no taskbar button.
 - Drag by the background or title; the buttons and status text are not drag areas.
 - The position is saved 500 ms after moving and on quit. On start, it's restored if at least 48×32 px of the widget would be visible on a connected monitor. Otherwise the widget goes to the top-right of the primary monitor.
-- Tray menu: Show/Hide widget, Refresh now, Sign in to Claude Code (only when signed out or expired), Start with Windows (installed app only, off by default), Quit.
+- Tray menu: Show/Hide widget, Refresh now, Start with Windows (installed app only, off by default), Quit.
 
 ## Tests
 
 | Command | What it covers |
 |---|---|
-| `npm test` | Response parsing, error codes, signed-out detection, finding and launching Claude Code, retry delays, alert rules, settings load/save/recovery, position restore, config consistency |
-| `npm run smoke` | Starts the real Electron window with fake data: always-on-top, placement on every connected monitor, rounding, stale display, Sign in button (with a fake launcher), hide |
+| `npm test` | Response parsing, error codes, signed-out detection, retry delays, alert rules, settings load/save/recovery, position restore, config consistency |
+| `npm run smoke` | Starts the real Electron window with fake data: always-on-top, placement on every connected monitor, rounding, stale display, hide |
 | `node scripts/run-smoke.js live-smoke` | Makes one real request with the signed-in account and checks the token is not saved |
 | `npm run screenshots` | Regenerates the README screenshots from fake data |
 
