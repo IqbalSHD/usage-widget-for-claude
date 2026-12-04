@@ -39,33 +39,48 @@ function credentialPaths(env = process.env) {
   return [...new Set(dirs.map(dir => path.join(dir, '.credentials.json')))];
 }
 
-function readToken(paths = credentialPaths()) {
+// step says how far reading got: 'find' (the file) or 'key' (the token in it).
+function loginError(message, code, step, file = null) {
+  return Object.assign(new UsageError(message, code), { step, file });
+}
+
+// Returns the token and the file it came from. Errors carry step and file.
+function readLogin(paths = credentialPaths()) {
+  // A file that exists but holds no token, reported if no other file has one.
   // An account entry with an empty token means Claude Code was signed out
   // (or the file was rewritten without tokens), not that it was never set up.
-  let signedOut = false;
+  let keyless = null;
   for (const file of paths) {
     let text;
     try {
       text = fs.readFileSync(file, 'utf8');
     } catch (error) {
       if (error.code === 'ENOENT') continue;
-      throw new UsageError('Cannot read Claude Code credentials.', CODES.CREDENTIALS);
+      throw loginError('Cannot read Claude Code credentials.', CODES.CREDENTIALS, 'find', file);
     }
     let credentials;
     try {
       credentials = JSON.parse(text);
     } catch {
-      throw new UsageError('Claude Code credentials are not valid JSON.', CODES.CREDENTIALS);
+      throw loginError('Claude Code credentials are not valid JSON.', CODES.CREDENTIALS, 'key', file);
     }
     const oauth = credentials?.claudeAiOauth;
     const token = oauth?.accessToken;
-    if (typeof token === 'string' && token.trim()) return token;
-    if (oauth && typeof oauth === 'object') signedOut = true;
+    if (typeof token === 'string' && token.trim()) return { token, file };
+    const signedOut = Boolean(oauth) && typeof oauth === 'object';
+    if (!keyless || (signedOut && !keyless.signedOut)) keyless = { file, signedOut };
   }
-  if (signedOut) {
-    throw new UsageError('Claude Code is signed out. Open it and sign in.', CODES.SIGNED_OUT);
+  if (keyless?.signedOut) {
+    throw loginError('Claude Code is signed out. Open it and sign in.', CODES.SIGNED_OUT, 'key', keyless.file);
   }
-  throw new UsageError('Claude Code is not signed in on Windows.', CODES.NO_LOGIN);
+  if (keyless) {
+    throw loginError('No Claude login in the file. Sign in with Claude Code.', CODES.NO_LOGIN, 'key', keyless.file);
+  }
+  throw loginError('No Claude login file. Install Claude Code and sign in.', CODES.NO_LOGIN, 'find');
+}
+
+function readToken(paths) {
+  return readLogin(paths).token;
 }
 
 function parsePeriod(value) {
@@ -109,8 +124,14 @@ function retryAfterMs(value, now = Date.now()) {
   return Number.isFinite(date) ? Math.max(0, date - now) : 0;
 }
 
+// The token stays in this file. options.onLogin is told which file it came from.
 function fetchUsage(options = {}) {
-  const token = options.token || readToken();
+  let { token } = options;
+  if (!token) {
+    const login = readLogin();
+    options.onLogin?.(login.file);
+    token = login.token;
+  }
   const request = options.request || https.request;
   return new Promise((resolve, reject) => {
     const req = request(USAGE_URL, {
@@ -158,4 +179,4 @@ function fetchUsage(options = {}) {
   });
 }
 
-module.exports = { CODES, UsageError, credentialPaths, readToken, parseUsage, retryAfterMs, fetchUsage };
+module.exports = { CODES, UsageError, credentialPaths, readLogin, readToken, parseUsage, retryAfterMs, fetchUsage };

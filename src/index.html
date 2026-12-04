@@ -14,6 +14,7 @@
       <div class="title"><span class="mark"></span> Claude usage</div>
       <div class="actions">
         <button id="refresh" type="button" aria-label="Refresh usage" title="Refresh usage">&#8635;</button>
+        <button id="expand" type="button" aria-label="Show details" title="Show details" aria-expanded="false" aria-controls="details">&#9662;</button>
         <button id="hide" type="button" aria-label="Hide to tray" title="Hide to tray">&#8722;</button>
       </div>
     </header>
@@ -25,6 +26,65 @@
       <div class="row"><span class="label">Weekly</span><span id="weekly-reset" class="reset">Reset unavailable</span><strong id="weekly-value" class="value">--</strong></div>
       <div class="track"><div id="weekly-bar" class="bar"></div></div>
     </section>
+    <!-- Shown only when opened with the button above. -->
+    <div id="details" hidden>
+      <!-- The widget reads the login file (steps 1 and 2), then asks Anthropic (3 and 4). -->
+      <section class="flow" aria-label="Where the data comes from">
+        <button id="node-file" class="node" type="button" disabled>
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6"/></svg></span>
+          <span>Login file</span>
+        </button>
+        <div class="link">
+          <div id="step-find" class="leg none" role="img"><span>&#9664;</span><span class="line"></span><span id="step-find-mark" class="chip">1</span><span class="line"></span></div>
+          <div id="step-key" class="leg none" role="img"><span class="line"></span><span id="step-key-mark" class="chip">2</span><span class="line"></span><span>&#9654;</span></div>
+        </div>
+        <div id="node-widget" class="node none">
+          <span class="icon"><span id="widget-mark" class="mark-large">&#9679;</span><span class="five">5</span></span>
+          <span>Widget</span>
+        </div>
+        <div class="link">
+          <div id="step-send" class="leg none" role="img"><span class="line"></span><span id="step-send-mark" class="chip">3</span><span class="line"></span><span>&#9654;</span></div>
+          <div id="step-reply" class="leg none" role="img"><span>&#9664;</span><span class="line"></span><span id="step-reply-mark" class="chip">4</span><span class="line"></span></div>
+        </div>
+        <div id="node-anthropic" class="node" title="api.anthropic.com">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 11.1 3.5 3.5 0 0 0 7 18z"/></svg></span>
+          <span>Anthropic</span>
+        </div>
+      </section>
+      <ul class="explain">
+        <li id="item-find" class="none">
+          <span class="tick">&#9675;</span><span class="number">1</span>
+          <span class="name">Look for the login file</span>
+          <span id="note-find" class="note">.credentials.json, Claude Code's login</span>
+        </li>
+        <li id="item-key" class="none">
+          <span class="tick">&#9675;</span><span class="number">2</span>
+          <span class="name">Get the key from the file</span>
+          <span id="note-key" class="note">Key = access token, a temporary pass</span>
+        </li>
+        <li id="item-send" class="none">
+          <span class="tick">&#9675;</span><span class="number">3</span>
+          <span class="name">Send the key to Anthropic</span>
+          <span id="note-send" class="note">To api.anthropic.com, encrypted (HTTPS)</span>
+        </li>
+        <li id="item-reply" class="none">
+          <span class="tick">&#9675;</span><span class="number">4</span>
+          <span class="name">Get your usage back</span>
+          <span id="note-reply" class="note">Session and weekly %, with reset times</span>
+        </li>
+        <li id="item-widget" class="none">
+          <span class="tick">&#9675;</span><span class="number">5</span>
+          <span class="name">Show it in this widget</span>
+          <span id="note-widget" class="note">The bars and countdowns at the top</span>
+        </li>
+      </ul>
+      <div id="folder">Folder: not checked yet</div>
+      <label id="startup-row" class="disabled">
+        <input id="startup" type="checkbox" disabled>
+        <span>Start with Windows</span>
+        <span id="startup-hint">(installed app only)</span>
+      </label>
+    </div>
     <footer>
       <span id="updated">Not updated yet</span>
       <span id="status" role="status"></span>

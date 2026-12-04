@@ -13,7 +13,8 @@ body {
 }
 
 main {
-  height: 184px;
+  /* Follows the window, which is taller when the details are open. */
+  height: 100vh;
   padding: 11px 15px 9px;
   border: 1px solid #39414b;
   border-radius: 8px;
@@ -47,6 +48,50 @@ button:disabled { opacity: .5; cursor: wait; }
 .bar.green { background: #66cc8a; }
 .bar.amber { background: #f2bf63; }
 .bar.red { background: #f07878; }
+
+/* Details: login file, widget and Anthropic, with an arrow per step. */
+#details { margin-top: 12px; padding-top: 11px; border-top: 1px solid #2b323b; }
+.flow { display: grid; grid-template-columns: 54px 1fr 54px 1fr 54px; align-items: start; height: 44px; }
+.node { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; line-height: 12px; color: #98a2ae; }
+button.node { width: auto; height: auto; padding: 0; font-family: inherit; font-size: 9px; line-height: 12px; color: #98a2ae; }
+button.node:hover, button.node:focus-visible { background: transparent; }
+button.node:enabled:hover .icon, button.node:focus-visible .icon { background: #303741; border-color: #b8c0ca; }
+button.node:disabled { opacity: 1; cursor: default; }
+.icon { position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid #39414b; border-radius: 7px; }
+.icon svg { width: 20px; height: 20px; fill: none; stroke: #b8c0ca; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.mark-large { color: #d78c6b; font-size: 14px; line-height: 14px; }
+.five { position: absolute; top: -5px; right: -8px; padding: 0 3px; border-radius: 6px; background: #303741; color: #d2d7dd; font-size: 9px; font-weight: 650; line-height: 12px; }
+.node.ok .icon { border-color: #66cc8a; }
+.node.fail .icon { border-color: #f07878; }
+.node.fail .mark-large { color: #f07878; }
+.link { display: flex; flex-direction: column; gap: 2px; padding: 0 3px; }
+.leg { display: flex; align-items: center; height: 14px; font-size: 9px; color: #6b7480; }
+.line { flex: 1; height: 1px; background: currentColor; }
+.chip { padding: 0 4px; font-size: 10px; font-weight: 650; white-space: nowrap; }
+.leg.ok { color: #72d998; }
+.leg.fail { color: #f07878; }
+.leg.wait { color: #f2bf63; }
+
+/* The same five steps in words. */
+.explain { margin: 10px 0 0; padding: 0; list-style: none; }
+.explain li { display: grid; grid-template-columns: 14px 14px 1fr; column-gap: 2px; margin-top: 5px; font-size: 11px; line-height: 14px; }
+.tick { color: #6b7480; font-weight: 700; }
+.number { color: #98a2ae; font-weight: 650; }
+.name { color: #d2d7dd; font-weight: 600; }
+.note { grid-column: 3; color: #98a2ae; font-size: 10.5px; }
+li.ok .tick { color: #72d998; }
+li.fail .tick, li.fail .name, li.fail .note { color: #f07878; }
+li.wait .tick, li.wait .name, li.wait .note { color: #f2bf63; }
+#folder { margin-top: 9px; font-size: 10px; color: #98a2ae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#startup-row { display: flex; align-items: center; gap: 6px; width: fit-content; margin-top: 8px; font-size: 11px; line-height: 16px; color: #d2d7dd; cursor: pointer; }
+#startup-row input { width: 14px; height: 14px; margin: 0; accent-color: #66cc8a; cursor: pointer; }
+#startup-row.disabled, #startup-row.disabled input { color: #6b7480; cursor: default; }
+#startup-hint[hidden] { display: none; }
+
+/* Drag regions swallow hover and clicks. */
+.node, .leg, #folder, #startup-row { -webkit-app-region: no-drag; }
+
 footer { align-items: flex-start; justify-content: space-between; gap: 8px; margin-top: 13px; font-size: 10px; color: #98a2ae; }
 #updated { flex-shrink: 0; }
 #status {

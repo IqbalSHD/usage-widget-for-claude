@@ -7,7 +7,7 @@ const { Readable } = require('node:stream');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { CODES, parseUsage, retryAfterMs, fetchUsage, credentialPaths, readToken } = require('../src/usage');
+const { CODES, parseUsage, retryAfterMs, fetchUsage, credentialPaths, readLogin, readToken } = require('../src/usage');
 
 test('tells a missing login apart from a signed-out one', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'widget-usage-test-'));
@@ -27,6 +27,31 @@ test('tells a missing login apart from a signed-out one', t => {
   assert.throws(() => readToken([blank]), error => error.code === CODES.SIGNED_OUT);
   assert.throws(() => readToken([missing, blank]), error => error.code === CODES.SIGNED_OUT);
   assert.equal(readToken([blank, good]), 'test-token');
+});
+
+test('reports the file used, and whether finding it or reading the key failed', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'widget-usage-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const write = (name, text) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, text);
+    return file;
+  };
+  const missing = path.join(dir, 'missing.json');
+  const damaged = write('damaged.json', 'not json');
+  const other = write('other.json', '{"mcpOAuth":{}}');
+  const blank = write('blank.json', '{"claudeAiOauth":{"accessToken":""}}');
+  const good = write('good.json', '{"claudeAiOauth":{"accessToken":"test-token"}}');
+  const failure = (paths, step, file, code) => assert.throws(() => readLogin(paths),
+    error => error.step === step && error.file === file && error.code === code);
+
+  assert.deepEqual(readLogin([missing, good]), { token: 'test-token', file: good });
+  failure([missing], 'find', null, CODES.NO_LOGIN);
+  // A folder where the file should be: it exists but cannot be read.
+  failure([dir], 'find', dir, CODES.CREDENTIALS);
+  failure([damaged], 'key', damaged, CODES.CREDENTIALS);
+  failure([other], 'key', other, CODES.NO_LOGIN);
+  failure([other, blank], 'key', blank, CODES.SIGNED_OUT);
 });
 
 test('preserves actual values and represents missing reset times as unknown', () => {
@@ -104,6 +129,25 @@ test('tags each failure with a code so callers do not match on message text', as
 test('tells the user how to fix an expired login', async () => {
   await assert.rejects(fetchUsage({ token: 'test-token', request: fakeRequest(401, '') }),
     /Open Claude Code/);
+});
+
+test('tells the caller which login file was used, but not the token', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'widget-usage-test-'));
+  const previous = process.env.CLAUDE_CONFIG_DIR;
+  t.after(() => {
+    if (previous === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = previous;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const file = path.join(dir, '.credentials.json');
+  fs.writeFileSync(file, '{"claudeAiOauth":{"accessToken":"test-token"}}');
+  process.env.CLAUDE_CONFIG_DIR = dir;
+  const seen = [];
+  await fetchUsage({
+    onLogin: (...args) => seen.push(args),
+    request: fakeRequest(200, '{"five_hour":null}')
+  });
+  assert.deepEqual(seen, [[file]]);
 });
 
 test('treats CLAUDE_CONFIG_DIR as one path, even with a comma in it', () => {

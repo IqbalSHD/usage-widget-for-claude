@@ -56,3 +56,12 @@ test('backs up corrupt settings and starts with defaults instead of failing', t 
   store.save(file, valid);
   assert.deepEqual(store.loadOrRecover(file), { data: valid, recovered: false });
 });
+
+test('remembers whether the details are open, and accepts settings without it', () => {
+  assert.equal(store.defaults().expanded, false);
+  const older = store.defaults();
+  delete older.expanded;
+  assert.equal(store.validate(older), true);
+  assert.equal(store.validate({ ...store.defaults(), expanded: true }), true);
+  assert.equal(store.validate({ ...store.defaults(), expanded: 'yes' }), false);
+});

@@ -12,9 +12,9 @@ const usage = require('../src/usage');
 const actualFetch = usage.fetchUsage;
 let observed;
 let failure;
-usage.fetchUsage = async () => {
+usage.fetchUsage = async options => {
   try {
-    observed = await actualFetch();
+    observed = await actualFetch(options);
     return observed;
   } catch (error) {
     failure = error;
@@ -22,6 +22,7 @@ usage.fetchUsage = async () => {
   }
 };
 require('../src/main');
+// This test runs from source, so the real startup setting is never touched.
 
 async function waitFor(check) {
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -43,6 +44,8 @@ app.whenReady().then(async () => {
     await waitFor(async () =>
       await win.webContents.executeJavaScript(`document.getElementById('${name}-value').textContent`) === expected);
   }
+  await waitFor(async () => await win.webContents.executeJavaScript(
+    "document.querySelectorAll('.leg.ok').length + document.querySelectorAll('#node-widget.ok').length") === 5);
   const saved = fs.readFileSync(path.join(directory, 'settings.json'), 'utf8');
   assert.equal(saved.includes(usage.readToken()), false);
   assert.equal(win.isAlwaysOnTop(), true);

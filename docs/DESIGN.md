@@ -32,7 +32,7 @@ A login stored only inside WSL is not found.
 
 The token is read from disk for **every** request, held in memory only for that request, and sent only to `api.anthropic.com`. The widget never writes, refreshes or modifies Claude Code's credentials. Claude Code renews its token while it runs. After a long idle period the token can expire, and the widget then asks the user to open Claude Code.
 
-A file with a `claudeAiOauth` entry but an empty `accessToken` is reported as `SIGNED_OUT`, not `NO_LOGIN`, so the user can tell "signed out" from "never set up". The widget has no sign-in of its own and starts no other programs: signing in is done in Claude Code.
+A file with a `claudeAiOauth` entry but an empty `accessToken` is reported as `SIGNED_OUT`, not `NO_LOGIN`, so the user can tell "signed out" from "never set up". Login errors also carry `step`: `find` (no file, or it cannot be opened) or `key` (the file holds no usable token). The widget has no sign-in of its own: signing in is done in Claude Code.
 
 ## Architecture
 
@@ -42,10 +42,11 @@ One Electron app with three parts:
 |---|---|---|
 | Main process | `src/main.js` | App lifecycle, single instance, window, tray, refresh timer, notifications, saved settings |
 | | `src/usage.js` | Read the credential, call the endpoint, validate the response |
+| | `src/steps.js` | Turn a refresh result into the marks of the workflow display |
 | | `src/alerts.js` | Decide when a threshold notification is due |
 | | `src/store.js` | Load, validate and atomically save non-secret settings |
 | | `src/position.js` | Restore the window position, or move it back on screen if a monitor is gone |
-| Preload | `src/preload.js` | Expose 4 narrow functions to the page: get state, refresh, hide, subscribe |
+| Preload | `src/preload.js` | Expose 7 narrow functions to the page: get state, refresh, hide, open or close the details, ask to open the login file, switch Start with Windows, subscribe |
 | Renderer | `src/index.html`, `renderer.js`, `styles.css` | Draw the widget and the countdowns. No Node access, no network, no credentials |
 
 ### Electron security settings
@@ -75,6 +76,30 @@ Each period is either `null` (unavailable) or `{ percent, resetAt }`, where `res
 - On any failure, keep the last good values, mark them **Stale**, and show the reason.
 - Errors carry a `code` (`AUTH`, `RATE_LIMITED`, `NETWORK`, `HTTP`, `BAD_RESPONSE`, `NO_LOGIN`, `SIGNED_OUT`, `CREDENTIALS`). Logic branches on the code, never on message text.
 
+## Details view
+
+Closed, the widget shows only the session and weekly usage. The ▾ button opens the details below them: a drawing of the workflow, the same steps in words, the login folder, and a Start with Windows checkbox.
+
+In the drawing, the widget sits between the login file and Anthropic, with one arrow per step: 1 look for the file, 2 get the key, 3 send the key, 4 get the usage. The widget icon is step 5, showing the result. Each mark is a symbol and a colour: ✓ `ok`, ✕ `fail`, ! `wait`, ○ `none` (not done).
+
+| Result | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Success | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Login error with `step: find` | ✕ | ○ | ○ | ○ | ○ |
+| Login error with `step: key` | ✓ | ✕ | ○ | ○ | ○ |
+| `NETWORK` | ✓ | ✓ | ✕ | ○ | ○ |
+| `AUTH`, `HTTP` | ✓ | ✓ | ✓ | ✕ | ○ |
+| `RATE_LIMITED` | ✓ | ✓ | ✓ | ! | ○ |
+| `BAD_RESPONSE` | ✓ | ✓ | ✓ | ✓ | ✕ |
+| Any other error | ○ | ○ | ○ | ○ | ✕ |
+
+- Steps 1 and 2 are one file read, and 3 and 4 are one request, so marks appear when a check finishes.
+- Marks describe the last real attempt: they stay while refreshing and while waiting out a rate limit.
+- The failed step's line becomes the problem and what to do (`failureNote`); later steps say "Not done". The footer then only says that the numbers are old.
+- The folder line shows `%USERPROFILE%\.claude` or "custom folder", never the real path, plus when the file last changed.
+- Clicking the login file icon asks for confirmation (Cancel is the default), then opens the file with `shell.openPath`. The path stays in the main process: the page sends only the request, with no argument.
+- The cloud icon is generic on purpose; this project does not use Anthropic's logo.
+
 ## Alert rules
 
 - Thresholds are 75% and 90%, checked only after a successful, valid refresh.
@@ -85,23 +110,25 @@ Each period is either `null` (unavailable) or `{ percent, resetAt }`, where `res
 
 ## Saved settings
 
-`%APPDATA%\usage-widget-for-claude\settings.json` holds the window position, the last good usage values with their timestamp, and alert state. **No token is ever stored.** Saves are atomic: the file is written to a temp file, then renamed. Data is validated on load and on save.
+`%APPDATA%\usage-widget-for-claude\settings.json` holds the window position, whether the details are open, the last good usage values with their timestamp, and alert state. **No token is ever stored.** Saves are atomic: the file is written to a temp file, then renamed. Data is validated on load and on save.
 
 If the file is damaged, it's renamed to `settings.json.bak` and the widget starts with defaults and shows a notice. If it exists but can't be read at all (for example, a permissions problem), the widget shows an error and exits rather than overwriting it.
 
 ## Window and tray
 
-- Frameless, fixed size (360×184), always on top, no taskbar button.
-- Drag by the background or title; the buttons and status text are not drag areas.
+- Frameless, always on top, no taskbar button, not resizable by hand. 360×184 closed, 360×454 with the details open.
+- If opening the details would pass the bottom of the screen, the window moves up. Closing moves it back, and only the closed position is saved. If you move it while open, the new place is kept.
+- Drag by the background or title; the buttons, status text, icons, arrows and folder line are not drag areas.
 - The position is saved 500 ms after moving and on quit. On start, it's restored if at least 48×32 px of the widget would be visible on a connected monitor. Otherwise the widget goes to the top-right of the primary monitor.
 - Tray menu: Show/Hide widget, Refresh now, Start with Windows (installed app only, off by default), Quit.
+- Start with Windows is also a checkbox in the details. Windows holds the setting; the widget reads it from there, so switching it off in Task Manager shows as unticked.
 
 ## Tests
 
 | Command | What it covers |
 |---|---|
-| `npm test` | Response parsing, error codes, signed-out detection, retry delays, alert rules, settings load/save/recovery, position restore, config consistency |
-| `npm run smoke` | Starts the real Electron window with fake data: always-on-top, placement on every connected monitor, rounding, stale display, hide |
+| `npm test` | Response parsing, error codes, signed-out detection, workflow marks, retry delays, alert rules, settings load/save/recovery, position restore, config consistency |
+| `npm run smoke` | Starts the real Electron window with fake data: always-on-top, placement on every connected monitor, rounding, stale display, opening and closing the details, that the login file opens only after a yes, the startup checkbox (with the Windows setting faked), every failure, that no text is cut off, hide |
 | `node scripts/run-smoke.js live-smoke` | Makes one real request with the signed-in account and checks the token is not saved |
 | `npm run screenshots` | Regenerates the README screenshots from fake data |
 

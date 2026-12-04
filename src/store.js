@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 function defaults() {
-  return { version: 1, position: null, cache: null, alerts: {} };
+  return { version: 1, position: null, cache: null, alerts: {}, expanded: false };
 }
 
 function validPeriod(period) {
@@ -17,6 +17,8 @@ function validPeriod(period) {
 
 function validate(data) {
   if (!data || typeof data !== 'object' || data.version !== 1) return false;
+  // Absent in settings saved by older versions.
+  if (data.expanded !== undefined && typeof data.expanded !== 'boolean') return false;
   if (data.position !== null && (!data.position ||
       !Number.isInteger(data.position.x) || !Number.isInteger(data.position.y))) return false;
   if (data.cache !== null && (!data.cache ||
