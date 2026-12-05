@@ -40,8 +40,10 @@ button:disabled { opacity: .5; cursor: wait; }
 .label { min-width: 53px; color: #d2d7dd; font-weight: 600; }
 .reset { flex: 1; color: #98a2ae; font-size: 11px; }
 .value { color: #d2d7dd; font-size: 16px; }
-.track { height: 6px; margin-top: 5px; border-radius: 3px; background: #333a44; overflow: hidden; }
+.track { position: relative; height: 6px; margin-top: 5px; border-radius: 3px; background: #333a44; }
 .bar { height: 100%; width: 0; border-radius: 3px; background: #66cc8a; }
+/* Time passed in the period. Taller than the track, and outlined so it shows on every bar colour. */
+.pace { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 1px; background: #f1f3f5; box-shadow: 0 0 0 1px #171a20; }
 .green { color: #72d998; }
 .amber { color: #f2bf63; }
 .red { color: #f07878; }
@@ -90,7 +92,7 @@ li.wait .tick, li.wait .name, li.wait .note { color: #f2bf63; }
 #startup-hint[hidden] { display: none; }
 
 /* Drag regions swallow hover and clicks. */
-.node, .leg, #folder, #startup-row { -webkit-app-region: no-drag; }
+.track, .node, .leg, #folder, #startup-row { -webkit-app-region: no-drag; }
 
 footer { align-items: flex-start; justify-content: space-between; gap: 8px; margin-top: 13px; font-size: 10px; color: #98a2ae; }
 #updated { flex-shrink: 0; }
