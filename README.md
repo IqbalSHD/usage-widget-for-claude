@@ -5,7 +5,7 @@ A small, always-on-top Windows widget that shows your **Claude Pro/Max session (
 > **Unofficial.** This project is not affiliated with, endorsed by, or supported by Anthropic. "Claude" is a trademark of Anthropic, PBC.
 
 <p>
-  <img src="docs/widget.png" alt="Closed widget showing session 42% (green, resets in 2h 15m) and weekly 78% (amber, resets in 3d 8h)" width="360">
+  <img src="docs/widget.png" alt="Closed widget showing session 42% (green, resets in 2h 15m, bar short of the pace line) and weekly 78% (amber, resets in 3d 8h, bar past the pace line)" width="360">
   &nbsp;
   <img src="docs/widget-stale.png" alt="Closed widget showing session 93% in red and a Stale warning that Anthropic could not be reached" width="360">
 </p>
@@ -37,6 +37,7 @@ Tested on Windows 11 with a Pro plan and three monitors. Not yet tested on Windo
 ## Features
 
 - **Session and weekly usage** as percentages, with reset countdowns (`Resets in 2h 15m`).
+- **Pace line** on each bar: how much of the 5 hours or 7 days has passed. If the bar reaches past the line, you are using the limit faster than an even pace. Hover the bar for the numbers.
 - **Last updated** time, and a clear **Stale** label with the reason when a refresh fails. The last good values stay visible.
 - **Details view (▾):** five steps in plain words, from your login file to Anthropic and back, showing which one failed (see [below](#reading-the-steps)). It shows which folder is read and when the file last changed. The widget remembers whether you left it open.
 - **Open your login file** by clicking its icon in the details view. The widget asks first, because the file holds your login key.
