@@ -66,7 +66,6 @@ Each period is either `null` (unavailable) or `{ percent, resetAt }`, where `res
 - Percentages are stored exactly as received and **rounded only for display**. Colour and alerts use the same rounded number, so the colour always matches the number shown.
 - Colours: green below 75%, amber 75–89%, red at 90% and above.
 - When a countdown reaches zero before fresh data arrives, the widget shows "Reset passed; awaiting update". It doesn't assume usage went back to 0.
-- Each bar has a **pace line** at the share of the period that has passed, counted back from the reset time: 5 hours for the session, 7 days for the week. A bar past the line means usage is ahead of an even pace. It's a fact about time, not a forecast. The line is hidden when the reset time is unknown or has passed, or is further away than the period is long, because then the position would be a guess. It moves every second with the countdown, also while the numbers are stale. Hovering the bar shows both numbers, for example "42% used after 55% of the 5 hours".
 
 ## Refresh rules
 
@@ -119,7 +118,7 @@ If the file is damaged, it's renamed to `settings.json.bak` and the widget start
 
 - Frameless, always on top, no taskbar button, not resizable by hand. 360×184 closed, 360×454 with the details open.
 - If opening the details would pass the bottom of the screen, the window moves up. Closing moves it back, and only the closed position is saved. If you move it while open, the new place is kept.
-- Drag by the background or title; the buttons, bars, status text, icons, arrows and folder line are not drag areas.
+- Drag by the background or title; the buttons, status text, icons, arrows and folder line are not drag areas.
 - The position is saved 500 ms after moving and on quit. On start, it's restored if at least 48×32 px of the widget would be visible on a connected monitor. Otherwise the widget goes to the top-right of the primary monitor.
 - Tray menu: Show/Hide widget, Refresh now, Start with Windows (installed app only, off by default), Quit.
 - Start with Windows is also a checkbox in the details. Windows holds the setting; the widget reads it from there, so switching it off in Task Manager shows as unticked.
@@ -129,7 +128,7 @@ If the file is damaged, it's renamed to `settings.json.bak` and the widget start
 | Command | What it covers |
 |---|---|
 | `npm test` | Response parsing, error codes, signed-out detection, workflow marks, retry delays, alert rules, settings load/save/recovery, position restore, config consistency |
-| `npm run smoke` | Starts the real Electron window with fake data: always-on-top, placement on every connected monitor, rounding, the pace line, stale display, opening and closing the details, that the login file opens only after a yes, the startup checkbox (with the Windows setting faked), every failure, that no text is cut off, hide |
+| `npm run smoke` | Starts the real Electron window with fake data: always-on-top, placement on every connected monitor, rounding, stale display, opening and closing the details, that the login file opens only after a yes, the startup checkbox (with the Windows setting faked), every failure, that no text is cut off, hide |
 | `node scripts/run-smoke.js live-smoke` | Makes one real request with the signed-in account and checks the token is not saved |
 | `npm run screenshots` | Regenerates the README screenshots from fake data |
 

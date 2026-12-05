@@ -127,19 +127,6 @@ app.whenReady().then(async () => {
   await waitFor(async () => await text('session-value') === '42%');
   assert.equal(await text('session-reset'), 'Reset unavailable');
   assert.equal(await text('weekly-value'), '66%');
-  // The line for time passed: none without a reset time; 6 of 7 days with the reset a day away.
-  const pace = name => run(`(() => {
-    const line = document.getElementById('${name}-pace');
-    return { shown: getComputedStyle(line).display !== 'none', left: parseFloat(line.style.left),
-      title: document.getElementById('${name}-track').title };
-  })()`);
-  const sessionPace = await pace('session');
-  assert.equal(sessionPace.shown, false);
-  assert.equal(sessionPace.title, '42% used');
-  const weeklyPace = await pace('weekly');
-  assert.equal(weeklyPace.shown, true);
-  assert.ok(Math.abs(weeklyPace.left - 600 / 7) < 0.5, `weekly line at ${weeklyPace.left}%`);
-  assert.equal(weeklyPace.title, '66% used after 86% of the 7 days. The line marks the time passed.');
   assert.equal(await isOpen(), false);
   near(win.getBounds().height, CLOSED, 'closed height');
   await assertFits('closed');
@@ -252,7 +239,7 @@ app.whenReady().then(async () => {
 
   await click('hide');
   await waitFor(() => !win.isVisible());
-  console.log(`Electron smoke test passed: pace line, closed and open on ${displays.length} detected display(s), login file asks first, Start with Windows, ${cases.length} failure cases, stale values, and hide.`);
+  console.log(`Electron smoke test passed: closed and open on ${displays.length} detected display(s), login file asks first, Start with Windows, ${cases.length} failure cases, stale values, and hide.`);
 }).catch(error => {
   console.error(error);
   app.exit(1);

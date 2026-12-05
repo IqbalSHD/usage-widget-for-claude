@@ -14,22 +14,6 @@ function countdown(resetAt, now) {
   return days ? `Resets in ${days}d ${hours}h` : `Resets in ${hours}h ${String(mins).padStart(2, '0')}m`;
 }
 
-// How long each period lasts: five_hour and seven_day in Anthropic's reply.
-const PERIODS = {
-  session: { length: 5 * 3600000, words: '5 hours' },
-  weekly: { length: 7 * 86400000, words: '7 days' }
-};
-
-// How much of the period has passed, from 0 to 1, counted back from the reset.
-// null when that is not known: no reset time, the reset has passed, or the
-// reset is further away than the period is long (the length above is then wrong).
-function timePassed(resetAt, length, now) {
-  if (resetAt === null) return null;
-  const remaining = resetAt - now;
-  if (remaining <= 0 || remaining > length) return null;
-  return 1 - remaining / length;
-}
-
 function updatedText(updatedAt, now) {
   if (!updatedAt) return 'Not updated yet';
   const minutes = Math.max(0, Math.floor((now - updatedAt) / 60000));
@@ -43,14 +27,11 @@ function updatedText(updatedAt, now) {
 function renderPeriod(name, period, now) {
   const value = byId(`${name}-value`);
   const bar = byId(`${name}-bar`);
-  const pace = byId(`${name}-pace`);
   if (!period) {
     value.textContent = '--';
     value.className = 'value';
     bar.style.width = '0%';
     bar.className = 'bar';
-    pace.hidden = true;
-    describe(byId(`${name}-track`), 'Usage unavailable');
     byId(`${name}-reset`).textContent = 'Usage unavailable';
     return;
   }
@@ -63,13 +44,6 @@ function renderPeriod(name, period, now) {
   bar.className = `bar ${color}`;
   bar.style.width = `${Math.min(period.percent, 100)}%`;
   byId(`${name}-reset`).textContent = countdown(period.resetAt, now);
-  // A bar past the line is using the limit faster than an even pace.
-  const { length, words } = PERIODS[name];
-  const passed = timePassed(period.resetAt, length, now);
-  pace.hidden = passed === null;
-  if (passed !== null) pace.style.left = `${passed * 100}%`;
-  describe(byId(`${name}-track`), passed === null ? `${shown}% used`
-    : `${shown}% used after ${Math.round(passed * 100)}% of the ${words}. The line marks the time passed.`);
 }
 
 const SYMBOLS = { ok: '✓', fail: '✕', wait: '!', none: '○' };
