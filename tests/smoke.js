@@ -15,6 +15,7 @@ const { CODES, UsageError } = usage;
 const file = path.join('C:\\Users\\someone', '.claude', '.credentials.json');
 const fail = (message, code, extra) => Object.assign(new UsageError(message, code), extra);
 let scenario = 'ok';
+let requests = 0;
 const failures = {
   network: ['Could not reach Anthropic. Check your connection.', CODES.NETWORK],
   refused: ['Claude login expired. Open Claude Code to renew it.', CODES.AUTH],
@@ -22,6 +23,7 @@ const failures = {
   ratelimit: ['Anthropic rate limited requests. Waiting before retrying.', CODES.RATE_LIMITED]
 };
 usage.fetchUsage = async ({ onLogin }) => {
+  requests++;
   if (scenario === 'nofile') {
     throw fail('No Claude login file. Install Claude Code and sign in.', CODES.NO_LOGIN, { step: 'find', file: null });
   }
@@ -244,11 +246,43 @@ app.whenReady().then(async () => {
     await setOpen(true);
   }
 
-  // While waiting out a rate limit nothing is retried, so the marks stay.
-  scenario = 'ok';
-  await click('refresh');
-  await pause(300);
-  assert.equal(await marks(), 'ok ok ok wait none');
+  // Manual refreshes cannot bypass the wait, and repeated 429s back off.
+  const realNow = Date.now;
+  let now = realNow();
+  Date.now = () => now;
+  try {
+    let before = requests;
+    await click('refresh');
+    await pause(300);
+    assert.equal(requests, before);
+    assert.equal(await marks(), 'ok ok ok wait none');
+
+    now += 5 * 60000;
+    await click('refresh');
+    await waitFor(() => requests === before + 1);
+    before = requests;
+    now += 5 * 60000;
+    await click('refresh');
+    await pause(300);
+    assert.equal(requests, before);
+
+    now += 5 * 60000;
+    scenario = 'ok';
+    await click('refresh');
+    await waitFor(async () => requests === before + 1 && await marks() === 'ok ok ok ok ok');
+
+    scenario = 'ratelimit';
+    before = requests;
+    await click('refresh');
+    await waitFor(async () => requests === before + 1 && await marks() === 'ok ok ok wait none');
+    scenario = 'ok';
+    now += 5 * 60000;
+    before = requests;
+    await click('refresh');
+    await waitFor(async () => requests === before + 1 && await marks() === 'ok ok ok ok ok');
+  } finally {
+    Date.now = realNow;
+  }
 
   await click('hide');
   await waitFor(() => !win.isVisible());

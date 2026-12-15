@@ -70,10 +70,10 @@ Each period is either `null` (unavailable) or `{ percent, resetAt }`, where `res
 
 ## Refresh rules
 
-- Refresh every 5 minutes, plus a manual Refresh button and tray item.
+- Redraw the display every second; fetch usage every 5 minutes, plus a manual Refresh button and tray item. A redraw does not request new usage.
 - Only one request at a time; a manual refresh during a request is ignored.
 - 15-second timeout, 1 MB response limit, redirects are not followed.
-- On HTTP 429, wait at least 5 minutes, or longer if the server's `Retry-After` asks for it.
+- On HTTP 429, wait at least 5 minutes, doubling the minimum after each repeated rate limit up to 1 hour, or longer if the server's `Retry-After` asks for it. A successful refresh resets the backoff. Manual refreshes cannot bypass this wait.
 - On any failure, keep the last good values, mark them **Stale**, and show the reason.
 - Errors carry a `code` (`AUTH`, `RATE_LIMITED`, `NETWORK`, `HTTP`, `BAD_RESPONSE`, `NO_LOGIN`, `SIGNED_OUT`, `CREDENTIALS`). Logic branches on the code, never on message text.
 

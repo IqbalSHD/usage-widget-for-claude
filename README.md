@@ -46,7 +46,7 @@ Tested on Windows 11 with a Pro plan and three monitors. Not yet tested on Windo
 - **Always on top**, draggable across monitors, **remembers its position**, and moves back on screen if a monitor is disconnected.
 - **Start with Windows**, off by default: tick the box at the bottom of the details view, or use the tray menu (installed app only).
 - **Tray icon** (no taskbar button): Show/Hide, Refresh now, Start with Windows, Quit.
-- Refreshes every 5 minutes, plus a Refresh button.
+- Updates the display every second; fetches usage every 5 minutes, plus a Refresh button.
 
 ## Why this one?
 
@@ -88,7 +88,7 @@ Press **▾**. The widget does the work in order, and marks each step: ✓ worke
 |---|---|
 | **Claude login expired…** | Normal after the PC has been idle. Claude Code renews its login only while it runs, and the widget deliberately never touches Claude Code's credentials. Start Claude Code, then click Refresh. If it persists, sign in again in Claude Code. |
 | **No Claude login file / No Claude login in the file / signed out** | Sign in with Claude Code on Windows (not only in WSL), then click Refresh. If this keeps coming back, check that you sign in with the standalone Claude Code or the VS Code extension, not only the desktop app. |
-| **Anthropic rate limited requests** | The widget waits at least 5 minutes (longer if Anthropic asks) and retries by itself. |
+| **Anthropic rate limited requests** | Anthropic has temporarily rejected requests, which can include requests from other clients. The widget keeps the last values and retries automatically, waiting at least 5 minutes and progressively longer after repeated rate limits (up to 1 hour, or longer if Anthropic asks). Avoid repeatedly restarting the widget or refreshing other usage monitors while waiting. |
 | **Saved settings were damaged and have been reset** | The old file was kept as `settings.json.bak`. Only position, cached values and alert history were reset. |
 | No notifications | Check Windows Settings → System → Notifications. Notifications work in the installed app, not reliably when run from source. |
 
