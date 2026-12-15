@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, Tray, Menu, Notification, dialog, ipcMain, screen, shell } = require('electron');
 const { fetchUsage, CODES } = require('./usage');
+const { REFRESH_MS, rateLimitDelay } = require('./refresh');
 const { idleSteps, successSteps, failureSteps, failureNote, loginFolder } = require('./steps');
 const { evaluateAlerts } = require('./alerts');
 const { restorePosition } = require('./position');
@@ -12,7 +13,6 @@ const storage = require('./store');
 // Must equal build.appId in package.json, or Windows notifications break in the installed app.
 const APP_ID = 'io.github.iqbalshd.usage-widget-for-claude';
 const APP_NAME = 'Usage Widget for Claude';
-const REFRESH_MS = 5 * 60 * 1000;
 // Closed: usage only. Open: also the steps, below.
 const SIZE = { width: 360, height: 184 };
 const OPEN_SIZE = { width: 360, height: 454 };
@@ -26,6 +26,7 @@ let timer;
 let moveTimer;
 let inFlight = false;
 let retryNotBefore = 0;
+let rateLimitBackoff = 0;
 let quitting = false;
 // Full path of the login file. Kept here, never sent to the page.
 let loginFile = null;
@@ -178,6 +179,7 @@ async function refresh() {
     state.error = '';
     state.warning = settingsNotice;
     retryNotBefore = 0;
+    rateLimitBackoff = 0;
     if (persist({ ...store, cache: { usage, updatedAt }, alerts: alerts.next })) {
       showNotifications(alerts.notifications);
     }
@@ -188,7 +190,9 @@ async function refresh() {
     // Errors from reading the login say which file was found, if any.
     if (error.step) setLogin(error.file);
     if (error.code === CODES.RATE_LIMITED) {
-      delay = Math.max(REFRESH_MS, error.retryAfterMs || 0);
+      const retry = rateLimitDelay(rateLimitBackoff, error.retryAfterMs);
+      rateLimitBackoff = retry.backoff;
+      delay = retry.delay;
       retryNotBefore = Date.now() + delay;
     }
   } finally {
